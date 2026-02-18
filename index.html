@@ -1,0 +1,968 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>רובי — בוט מאמן לנבחרת</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#121b2f; --muted:#a9b3c7; --text:#eaf0ff;
+      --accent:#7c3aed; --accent2:#22c55e; --warn:#f59e0b; --danger:#ef4444;
+      --line: rgba(255,255,255,.10);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 18px;
+      --max: 980px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family: system-ui, -apple-system, Segoe UI, Arial;
+      background: radial-gradient(1200px 700px at 20% 10%, rgba(124,58,237,.25), transparent 60%),
+                  radial-gradient(900px 600px at 80% 20%, rgba(34,197,94,.18), transparent 55%),
+                  linear-gradient(180deg, #070b14, var(--bg));
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{max-width:var(--max); margin:0 auto; padding:18px}
+    .topbar{
+      position:sticky; top:0; z-index:10;
+      backdrop-filter: blur(10px);
+      background: rgba(11,18,32,.65);
+      border-bottom:1px solid var(--line);
+    }
+    .row{display:flex; gap:12px; align-items:center; justify-content:space-between}
+    .brand{display:flex; gap:10px; align-items:center}
+    .logo{
+      width:40px; height:40px; border-radius:14px;
+      background: linear-gradient(135deg, rgba(124,58,237,.9), rgba(34,197,94,.8));
+      box-shadow: var(--shadow);
+      display:grid; place-items:center; font-weight:800;
+    }
+    .pill{
+      padding:8px 10px; border-radius:999px; border:1px solid var(--line);
+      color:var(--muted); font-size:13px; display:flex; gap:8px; align-items:center;
+      background: rgba(255,255,255,.04);
+    }
+    .main{padding:18px 0 40px}
+    .grid{display:grid; grid-template-columns: 1.1fr .9fr; gap:14px}
+    @media (max-width: 900px){ .grid{grid-template-columns:1fr} }
+    .card{
+      background: rgba(18,27,47,.82);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding:16px;
+    }
+    h1,h2,h3{margin:0 0 10px}
+    h1{font-size:26px}
+    h2{font-size:18px}
+    p{margin:8px 0; color: var(--muted); line-height:1.45}
+    .btns{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px}
+    button{
+      border:0; cursor:pointer;
+      padding:12px 14px; border-radius:14px;
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border:1px solid var(--line);
+      font-weight:650;
+    }
+    button.primary{background: linear-gradient(135deg, rgba(124,58,237,.95), rgba(124,58,237,.55));}
+    button.good{background: linear-gradient(135deg, rgba(34,197,94,.92), rgba(34,197,94,.45));}
+    button.warn{background: linear-gradient(135deg, rgba(245,158,11,.95), rgba(245,158,11,.45));}
+    button.danger{background: linear-gradient(135deg, rgba(239,68,68,.95), rgba(239,68,68,.45));}
+    button:disabled{opacity:.45; cursor:not-allowed}
+    .tiny{font-size:12px; color:var(--muted)}
+    .divider{height:1px; background: var(--line); margin:12px 0}
+    .kpi{display:flex; gap:10px; flex-wrap:wrap}
+    .kpi .box{flex:1; min-width:160px; padding:10px; border-radius:14px; border:1px solid var(--line); background: rgba(255,255,255,.04)}
+    .kpi .num{font-size:22px; font-weight:800}
+    .progress{
+      height:10px; border-radius:999px; border:1px solid var(--line);
+      background: rgba(255,255,255,.04); overflow:hidden;
+    }
+    .progress > div{
+      height:100%; width:0%;
+      background: linear-gradient(90deg, rgba(124,58,237,.95), rgba(34,197,94,.85));
+      transition: width .25s ease;
+    }
+    .tag{
+      display:inline-flex; align-items:center; gap:6px;
+      border:1px solid var(--line);
+      background: rgba(255,255,255,.04);
+      padding:6px 10px; border-radius:999px; font-size:13px; color:var(--muted)
+    }
+    .list{margin:0; padding:0 18px 0 0; color:var(--muted)}
+    .list li{margin:8px 0}
+    .qbox{border:1px solid var(--line); background: rgba(255,255,255,.04); padding:12px; border-radius:14px; margin-top:10px}
+    .opt{display:flex; gap:8px; align-items:flex-start; padding:10px; border-radius:14px; border:1px solid var(--line); background: rgba(255,255,255,.03); margin-top:8px}
+    .opt input{margin-top:3px}
+    textarea, input[type="text"]{
+      width:100%; border-radius:14px; border:1px solid var(--line);
+      background: rgba(255,255,255,.04); color: var(--text);
+      padding:10px 12px; outline:none;
+    }
+    .notice{
+      border-radius:14px; padding:12px; border:1px solid var(--line);
+      background: rgba(124,58,237,.10);
+      color: var(--muted);
+    }
+    .ok{color:#a7f3d0}
+    .bad{color:#fecaca}
+    .mono{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size:12px}
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div class="wrap">
+      <div class="row">
+        <div class="brand">
+          <div class="logo">🤖</div>
+          <div>
+            <div style="font-weight:900">רובי — בוט מאמן לנבחרת</div>
+            <div class="tiny">מסלול ג–ד / ה–ו • 8 תחנות • בלי סיסמה</div>
+          </div>
+        </div>
+        <div class="pill" id="statusPill">לא נבחר מסלול</div>
+      </div>
+
+      <div style="margin-top:12px">
+        <div class="progress"><div id="bar"></div></div>
+        <div class="tiny" style="margin-top:6px" id="progressText">התקדמות: 0%</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="wrap main">
+    <div class="grid">
+      <div class="card" id="mainCard"></div>
+
+      <div class="card">
+        <h2>לוח בקרה</h2>
+        <div class="kpi">
+          <div class="box">
+            <div class="tiny">ניקוד</div>
+            <div class="num" id="score">0</div>
+          </div>
+          <div class="box">
+            <div class="tiny">תחנה נוכחית</div>
+            <div class="num" id="stationNum">—</div>
+          </div>
+          <div class="box">
+            <div class="tiny">שם</div>
+            <div class="num" id="studentNameKpi" style="font-size:18px">—</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="notice">
+          <div style="font-weight:800; margin-bottom:6px">כללי שימוש בטוח</div>
+          <ul class="list" style="margin-top:0">
+            <li>לא כותבים שם משפחה, טלפון, כתובת או פרטים אישיים.</li>
+            <li>הבוט עוזר לבנות – לא עושה במקומך.</li>
+            <li>בודקים כל תשובה: “האם זה נכון ומתאים למשימה?”</li>
+          </ul>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="btns">
+          <button id="resetBtn" class="danger">איפוס</button>
+          <button id="downloadBtn" class="good" disabled>הורדת דו״ח</button>
+        </div>
+        <div class="tiny" style="margin-top:8px">
+          טיפ: אפשר לפתוח את הדף על מקרן ולהתקדם ככיתה, או לתת לתלמיד לעבוד לבד.
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* ---------------------- Data ---------------------- */
+
+const tracks = {
+  "34": {
+    title: "מסלול ג–ד",
+    subtitle: "לומדים לעבוד עם AI בצורה חכמה ובטוחה, בקיצור ובכיף.",
+    stations: [
+      {
+        id: 1,
+        title: "תחנה 1: מה המטרה שלי?",
+        skill: "הגדרת יעד",
+        mini: "נבחר משימה אחת ברורה.",
+        checklist: [
+          "אני יודע מה אני בונה (פוסטר/חידון/תמונה/סיפור קצר).",
+          "אני יודע למי זה מיועד (כיתה/גיל).",
+          "אני יודע מה אסור (פרטים אישיים/תוכן פוגעני)."
+        ],
+        question: {
+          q: "בחר מטרה אחת להיום:",
+          opts: [
+            {t:"להכין פוסטר קצר על נושא לימודי", ok:true},
+            {t:"לכתוב 10 עמודים בלי לדעת על מה", ok:false},
+            {t:"לבנות חידון של 5 שאלות", ok:true},
+            {t:"להעלות תמונה של חברים עם שמות", ok:false}
+          ],
+          feedbackOk: "מעולה. מטרה קצרה וברורה = הצלחה.",
+          feedbackBad: "זה לא מתאים. בוא נבחר מטרה בטוחה וברורה."
+        },
+        coachCheck: "תכתוב במשפט אחד: מה אני בונה היום?"
+      },
+      {
+        id: 2,
+        title: "תחנה 2: פרומפט קסם (נוסחה פשוטה)",
+        skill: "ניסוח בקשה ל-AI",
+        mini: "נבנה פרומפט קצר שעובד.",
+        checklist: [
+          "כתבתי נושא ברור.",
+          "כתבתי סגנון/אורך.",
+          "כתבתי קהל יעד.",
+          "ביקשתי בדיקה/תיקון בסוף."
+        ],
+        question: {
+          q: "איזה פרומפט טוב יותר?",
+          opts: [
+            {t:"תעשה משהו יפה.", ok:false},
+            {t:"צור פוסטר בעברית לכיתה ג על שמירה על מים: כותרת גדולה, 3 נקודות קצרות, ציור ידידותי, בלי תמונות של ילדים.", ok:true}
+          ],
+          feedbackOk: "נכון. יש כאן נושא + קהל + הוראות ברורות.",
+          feedbackBad: "פרומפט כללי מדי. צריך פרטים: נושא, קהל, סגנון."
+        },
+        coachCheck: "הדבק כאן את הפרומפט שלך (שורה-שתיים)."
+      },
+      {
+        id: 3,
+        title: "תחנה 3: בודקים אמינות",
+        skill: "בדיקת מידע",
+        mini: "לא כל תשובה של AI היא אמת.",
+        checklist: [
+          "אני בודק עובדות (תאריכים/מספרים).",
+          "אני מחפש מקור או שואל: 'מאיפה זה?'.",
+          "אם לא בטוח – אני לא מציג את זה כעובדה."
+        ],
+        question: {
+          q: "מה עושים אם ה-AI נתן עובדה שלא בטוח שהיא נכונה?",
+          opts: [
+            {t:"מעתיקים ישר.", ok:false},
+            {t:"בודקים מקור / שואלים שוב / מחפשים באתר אמין.", ok:true}
+          ],
+          feedbackOk: "מצוין. בדיקה לפני פרסום!",
+          feedbackBad: "לא מעתיקים בלי בדיקה. זו טעות נפוצה."
+        },
+        coachCheck: "כתוב: איזו עובדה אני צריך לבדוק היום?"
+      },
+      {
+        id: 4,
+        title: "תחנה 4: יוצרים תוצר ראשון",
+        skill: "גרסה 1",
+        mini: "מייצרים משהו קטן כדי להתחיל.",
+        checklist: [
+          "יצרתי גרסה ראשונה (גם אם לא מושלם).",
+          "יש כותרת ברורה.",
+          "יש 3–5 משפטים קצרים."
+        ],
+        question: {
+          q: "מה עדיף בתחילת עבודה?",
+          opts: [
+            {t:"לחכות שיהיה מושלם ואז להתחיל.", ok:false},
+            {t:"להכין גרסה ראשונה קצרה ואז לשפר.", ok:true}
+          ],
+          feedbackOk: "בדיוק. מתחילים קטן ומשפרים.",
+          feedbackBad: "אם מחכים למושלם – לפעמים לא מתחילים בכלל."
+        },
+        coachCheck: "איזה תוצר יצרת? (פוסטר/חידון/סיפור/תמונה)"
+      },
+      {
+        id: 5,
+        title: "תחנה 5: משוב מהיר",
+        skill: "שיפור בעזרת בדיקה",
+        mini: "שואלים 3 שאלות איכות.",
+        checklist: [
+          "האם ברור מה המסר?",
+          "האם זה מתאים לגיל?",
+          "האם יש שגיאות כתיב?"
+        ],
+        question: {
+          q: "איזה משוב טוב לבקש מה-AI?",
+          opts: [
+            {t:"תגיד שזה הכי יפה בעולם.", ok:false},
+            {t:"בדוק שגיאות כתיב והצע 2 שיפורים קצרים לכותרת.", ok:true}
+          ],
+          feedbackOk: "מעולה. משוב ממוקד עוזר באמת.",
+          feedbackBad: "מחמאות לא מתקנות. צריך משוב מעשי."
+        },
+        coachCheck: "כתוב 2 דברים שתשפר בגרסה שלך."
+      },
+      {
+        id: 6,
+        title: "תחנה 6: משחקון קטן (כן/לא)",
+        skill: "חשיבה ביקורתית",
+        mini: "לומדים לזהות טעויות AI.",
+        checklist: [
+          "אני לא מאמין אוטומטית.",
+          "אני מחפש סימנים לטעות.",
+          "אני שואל: 'האם זה הגיוני?'"
+        ],
+        question: {
+          q: "AI כתב: 'הירח הוא כוכב'. מה עושים?",
+          opts: [
+            {t:"נכון, נשמע הגיוני.", ok:false},
+            {t:"עוצרים: הירח הוא לוויין. מתקנים ובודקים.", ok:true}
+          ],
+          feedbackOk: "נכון. הירח אינו כוכב.",
+          feedbackBad: "זו טעות. חשוב לעצור ולבדוק."
+        },
+        coachCheck: "כתוב דוגמה לטעות ש-AI יכול לעשות."
+      },
+      {
+        id: 7,
+        title: "תחנה 7: קרדיט ושקיפות",
+        skill: "אחריות דיגיטלית",
+        mini: "מציינים מתי AI עזר.",
+        checklist: [
+          "אני יודע מה יצרתי לבד.",
+          "אני יודע במה AI עזר.",
+          "אני מציין משפט קצר: 'נעזרתי ב-AI ל…'"
+        ],
+        question: {
+          q: "מה משפט שקיפות טוב?",
+          opts: [
+            {t:"זה הכל שלי.", ok:false},
+            {t:"נעזרתי ב-AI כדי לשפר ניסוח ולתקן שגיאות.", ok:true}
+          ],
+          feedbackOk: "מצוין. שקיפות היא כוח.",
+          feedbackBad: "צריך להיות הוגנים ולציין עזרה."
+        },
+        coachCheck: "כתוב משפט שקיפות אחד לתוצר שלך."
+      },
+      {
+        id: 8,
+        title: "תחנה 8: סיכום אלוף",
+        skill: "רפלקציה",
+        mini: "מסיימים עם למידה.",
+        checklist: [
+          "מה למדתי היום?",
+          "מה היה קשה?",
+          "מה אעשה אחרת בפעם הבאה?"
+        ],
+        question: {
+          q: "מה המטרה של רפלקציה?",
+          opts: [
+            {t:"להגיד 'סיימתי' וללכת.", ok:false},
+            {t:"ללמוד איך להשתפר בפעם הבאה.", ok:true}
+          ],
+          feedbackOk: "נכון. זה מה שהופך אותך ללומד עצמאי.",
+          feedbackBad: "בלי רפלקציה קשה להשתפר."
+        },
+        coachCheck: "ענה: מה הדבר הכי חשוב שלמדת היום?"
+      },
+    ]
+  },
+
+  "56": {
+    title: "מסלול ה–ו",
+    subtitle: "עובדים כמו מפתחים: מטרה → תכנון → ביצוע → בדיקות → שיפור → הצגה.",
+    stations: [
+      {
+        id: 1,
+        title: "תחנה 1: הגדרת תוצר וקריטריונים",
+        skill: "תכנון",
+        mini: "מגדירים מה נחשב הצלחה.",
+        checklist: [
+          "הגדרתי תוצר: משחק/מצגת/אפליקציה/חידון.",
+          "הגדרתי 3 קריטריוני הצלחה.",
+          "הגדרתי זמן ביצוע (10–20 דק׳ לשלב ראשון)."
+        ],
+        question: {
+          q: "מהו קריטריון הצלחה טוב?",
+          opts: [
+            {t:"שזה יהיה 'מגניב' בלי הסבר.", ok:false},
+            {t:"שהתוצר כולל כותרת, הוראות ברורות, ו-3 שאלות/שלבים.", ok:true}
+          ],
+          feedbackOk: "נכון. קריטריונים ניתנים לבדיקה.",
+          feedbackBad: "צריך קריטריונים ברורים שאפשר לבדוק."
+        },
+        coachCheck: "כתוב 3 קריטריונים להצלחה לתוצר שלך."
+      },
+      {
+        id: 2,
+        title: "תחנה 2: פרומפט הנדסי",
+        skill: "Prompt Engineering בסיסי",
+        mini: "מבנה: תפקיד → משימה → קהל → אילוצים → פורמט.",
+        checklist: [
+          "כתבתי תפקיד: 'אתה מורה/מעצב/מפתח…'",
+          "כתבתי אילוצים: גיל, אורך, שפה, בטיחות.",
+          "ביקשתי פלט בפורמט ברור (כותרות/טבלה/רשימה)."
+        ],
+        question: {
+          q: "איזה פרומפט מקצועי יותר?",
+          opts: [
+            {t:"תכין לי משחק.", ok:false},
+            {t:"אתה מפתח משחקים חינוכיים. בנה רעיון למשחק לכיתה ה על X, כולל: מטרה, 4 שלבים, כללי ניקוד, ו-5 שאלות לדוגמה. כתוב בעברית קצרה.", ok:true}
+          ],
+          feedbackOk: "בדיוק. תפקיד+מבנה+פלט.",
+          feedbackBad: "זה קצר מדי ולא מגדיר פלט/אילוצים."
+        },
+        coachCheck: "הדבק כאן את הפרומפט ההנדסי שלך."
+      },
+      {
+        id: 3,
+        title: "תחנה 3: אימות וצליבה",
+        skill: "ביקורתיות",
+        mini: "בודקים טענות והיגיון.",
+        checklist: [
+          "זיהיתי 2 טענות לבדיקה.",
+          "בדקתי מקור/היגיון/דוגמה נגדית.",
+          "תיקנתי ניסוחים לא מדויקים."
+        ],
+        question: {
+          q: "AI נתן נתון מספרי. מה פעולה נכונה?",
+          opts: [
+            {t:"משתמשים בו כי AI יודע.", ok:false},
+            {t:"מבקשים מקור + משווים למקור אמין/חישוב.", ok:true}
+          ],
+          feedbackOk: "נכון. מספרים צריך לבדוק.",
+          feedbackBad: "זה מסוכן. AI טועה גם במספרים."
+        },
+        coachCheck: "איזה נתון/עובדה בדקת היום ואיך?"
+      },
+      {
+        id: 4,
+        title: "תחנה 4: גרסה 1 מהירה",
+        skill: "MVP",
+        mini: "בונים בסיס עובד לפני עיצוב.",
+        checklist: [
+          "יש תפריט/מסך פתיחה בסיסי.",
+          "יש מסלול משחק/תוכן עובד.",
+          "יש בדיקת שימוש אחת."
+        ],
+        question: {
+          q: "מה עדיף קודם?",
+          opts: [
+            {t:"עיצוב מושלם לפני שיש פונקציות.", ok:false},
+            {t:"תפקוד בסיסי עובד ואז שדרוג עיצוב.", ok:true}
+          ],
+          feedbackOk: "נכון. MVP קודם.",
+          feedbackBad: "בלי תפקוד — אין מה לעצב."
+        },
+        coachCheck: "מה כבר עובד אצלך בגרסה 1?"
+      },
+      {
+        id: 5,
+        title: "תחנה 5: בדיקות ותיקון תקלות",
+        skill: "Debug",
+        mini: "מתעדים בעיה ומתקנים.",
+        checklist: [
+          "כתבתי מה לא עובד בדיוק.",
+          "בדקתי שלב-שלב איפה נשבר.",
+          "אחרי תיקון — בדקתי שוב."
+        ],
+        question: {
+          q: "איך מדווחים על באג טוב?",
+          opts: [
+            {t:"זה לא עובד!!!", ok:false},
+            {t:"בשלב 3 כשאני לוחץ 'המשך' זה מחזיר להתחלה. צפוי: מעבר לשלב 4.", ok:true}
+          ],
+          feedbackOk: "דיווח מדויק = תיקון מהיר.",
+          feedbackBad: "צריך תיאור: איפה, מתי, מה צפוי, מה קרה."
+        },
+        coachCheck: "כתוב באג אחד שנפגשתי בו (או 'לא היה')"
+      },
+      {
+        id: 6,
+        title: "תחנה 6: שיפור איכות (UX)",
+        skill: "חוויית משתמש",
+        mini: "שיפור קטן שמייצר וואו.",
+        checklist: [
+          "כותרות גדולות וברורות.",
+          "פחות טקסט, יותר כפתורים.",
+          "משוב מיידי אחרי פעולה."
+        ],
+        question: {
+          q: "איזה שיפור UX הוא הכי נכון?",
+          opts: [
+            {t:"להוסיף עוד 3 מסכים של טקסט.", ok:false},
+            {t:"להוסיף משוב מיידי: 'מעולה/נסה שוב' אחרי בחירה.", ok:true}
+          ],
+          feedbackOk: "נכון. משוב מיידי מגדיל מוטיבציה.",
+          feedbackBad: "עוד טקסט לרוב מוריד מעורבות."
+        },
+        coachCheck: "איזה שיפור UX תעשה עכשיו (אחד בלבד)?"
+      },
+      {
+        id: 7,
+        title: "תחנה 7: אתיקה ושקיפות",
+        skill: "אחריות",
+        mini: "שומרים על פרטיות ומציינים עזרה.",
+        checklist: [
+          "אין שמות/תמונות של תלמידים.",
+          "אין מידע אישי.",
+          "יש משפט שקיפות על שימוש ב-AI."
+        ],
+        question: {
+          q: "מה שימוש נכון ב-AI בפרויקט?",
+          opts: [
+            {t:"להעתיק הכל בלי להבין.", ok:false},
+            {t:"להיעזר ברעיונות/ניסוח/בדיקות, ואז לערוך ולהבין.", ok:true}
+          ],
+          feedbackOk: "נכון. AI ככלי תומך, לא תחליף חשיבה.",
+          feedbackBad: "אם לא מבינים — זה לא למידה."
+        },
+        coachCheck: "כתוב משפט שקיפות + מה ערכת בעצמך."
+      },
+      {
+        id: 8,
+        title: "תחנה 8: הצגה ורפלקציה מקצועית",
+        skill: "הצגת תוצר",
+        mini: "מסיימים עם מסר חד.",
+        checklist: [
+          "אני מציג: מה זה? למי? איך משחקים?",
+          "אני מציג: מה שיפרתי אחרי בדיקה?",
+          "אני מציג: במה AI עזר לי?"
+        ],
+        question: {
+          q: "מה מצגת סיום טובה כוללת?",
+          opts: [
+            {t:"רק 'תודה' בלי הסבר.", ok:false},
+            {t:"הדגמה קצרה + 3 נקודות: מטרה, מה למדתי, השיפור הבא.", ok:true}
+          ],
+          feedbackOk: "מצוין. קצר, ברור, מקצועי.",
+          feedbackBad: "חבל. בלי הסבר אי אפשר להבין את התהליך."
+        },
+        coachCheck: "כתוב 3 נקודות לסיום: מטרה, למידה, שיפור הבא."
+      },
+    ]
+  }
+};
+
+/* ---------------------- State ---------------------- */
+
+let state = {
+  name: "",
+  trackKey: null, // "34" or "56"
+  idx: -1,        // station index
+  score: 0,
+  answers: []     // {stationId, choiceIndex, ok, coachText}
+};
+
+const $ = (id)=>document.getElementById(id);
+
+function save(){
+  localStorage.setItem("rubiCoachState", JSON.stringify(state));
+}
+function load(){
+  try{
+    const raw = localStorage.getItem("rubiCoachState");
+    if(!raw) return;
+    state = JSON.parse(raw);
+  }catch(e){}
+}
+
+function resetAll(){
+  state = {name:"", trackKey:null, idx:-1, score:0, answers:[]};
+  save();
+  render();
+}
+
+function setProgress(){
+  const total = state.trackKey ? tracks[state.trackKey].stations.length : 0;
+  const done = state.idx >= 0 ? (state.idx) : 0; // completed stations count approximation
+  const pct = total ? Math.min(100, Math.round((done/total)*100)) : 0;
+  $("bar").style.width = pct + "%";
+  $("progressText").textContent = `התקדמות: ${pct}%`;
+  $("score").textContent = state.score;
+  $("stationNum").textContent = state.idx >= 0 ? (state.idx+1) : "—";
+  $("studentNameKpi").textContent = state.name ? state.name : "—";
+
+  const pill = $("statusPill");
+  if(!state.trackKey){
+    pill.textContent = "לא נבחר מסלול";
+  }else{
+    pill.textContent = `${tracks[state.trackKey].title} • תחנה ${state.idx+1}/${total}`;
+  }
+}
+
+/* ---------------------- UI Rendering ---------------------- */
+
+function render(){
+  setProgress();
+  $("downloadBtn").disabled = !(state.trackKey && state.idx >= tracks[state.trackKey].stations.length-1);
+
+  const card = $("mainCard");
+
+  // Start screen
+  if(!state.trackKey){
+    card.innerHTML = `
+      <h1>מתאמנים עם רובי 🤖</h1>
+      <p>זה לא צ׳אט חופשי. זה מאמן עם תחנות קצרות. בכל תחנה: בוחרים, מקבלים משוב, ומתקדמים.</p>
+
+      <div class="divider"></div>
+
+      <h2>שלב 1: כתבו שם פרטי בלבד</h2>
+      <div class="qbox">
+        <input id="nameInput" type="text" placeholder="שם פרטי" maxlength="20" value="${escapeHtml(state.name)}" />
+        <div class="tiny" style="margin-top:8px">לא כותבים שם משפחה. לא כותבים פרטים אישיים.</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <h2>שלב 2: בוחרים מסלול</h2>
+      <div class="btns">
+        <button class="primary" onclick="pickTrack('34')">מסלול ג–ד</button>
+        <button class="primary" onclick="pickTrack('56')">מסלול ה–ו</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="notice">
+        <div style="font-weight:800; margin-bottom:6px">איך עובדים?</div>
+        <ul class="list" style="margin-top:0">
+          <li>בכל תחנה בוחרים תשובה אחת.</li>
+          <li>כותבים משפט קצר ב“בדיקת מאמן”.</li>
+          <li>מקבלים נקודות ומתקדמים.</li>
+        </ul>
+      </div>
+    `;
+    setTimeout(()=> {
+      const ni = $("nameInput");
+      if(ni){
+        ni.addEventListener("input", (e)=>{ state.name = e.target.value.trim(); save(); setProgress(); });
+      }
+    }, 0);
+    return;
+  }
+
+  const track = tracks[state.trackKey];
+
+  // If not started, show intro
+  if(state.idx === -1){
+    card.innerHTML = `
+      <h1>${track.title}</h1>
+      <p>${track.subtitle}</p>
+
+      <div class="divider"></div>
+
+      <div class="tag">🎯 8 תחנות קצרות</div>
+      <div class="tag">✅ משוב מיידי</div>
+      <div class="tag">🧠 לומד עצמאי</div>
+
+      <div class="divider"></div>
+
+      <div class="notice">
+        <div style="font-weight:800; margin-bottom:6px">כלל הזהב</div>
+        <div>אם אתה מבקש “תעשה לי הכל” — רובי יעזור לך לבנות שלד, אבל אתה משלים.</div>
+      </div>
+
+      <div class="btns" style="margin-top:14px">
+        <button class="good" onclick="startTrack()">מתחילים תחנה 1</button>
+        <button onclick="changeTrack()">החלפת מסלול</button>
+      </div>
+    `;
+    return;
+  }
+
+  // Station screen
+  const st = track.stations[state.idx];
+  const prevAnswer = state.answers.find(a=>a.stationId===st.id) || null;
+
+  card.innerHTML = `
+    <h1>${st.title}</h1>
+    <p><span class="tag">מיומנות: ${st.skill}</span> <span class="tag">מיני-מטרה: ${st.mini}</span></p>
+
+    <div class="divider"></div>
+
+    <h2>צ׳ק-ליסט קצר</h2>
+    <ul class="list">
+      ${st.checklist.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}
+    </ul>
+
+    <div class="divider"></div>
+
+    <h2>שאלה</h2>
+    <div class="qbox">
+      <div style="font-weight:800">${escapeHtml(st.question.q)}</div>
+
+      ${st.question.opts.map((o,i)=>`
+        <label class="opt">
+          <input type="radio" name="opt" value="${i}" ${prevAnswer && prevAnswer.choiceIndex===i ? "checked":""}/>
+          <div>
+            <div>${escapeHtml(o.t)}</div>
+            <div class="tiny">${o.ok ? "בחירה מומלצת" : "עלול להיות בעייתי"}</div>
+          </div>
+        </label>
+      `).join("")}
+
+      <div class="btns">
+        <button class="primary" onclick="submitChoice()">בדיקה</button>
+      </div>
+
+      <div id="fb"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h2>בדיקת מאמן</h2>
+    <div class="qbox">
+      <div class="tiny" style="margin-bottom:6px">כתוב תשובה קצרה (משפט-שניים):</div>
+      <textarea id="coachText" rows="3" placeholder="${escapeHtml(st.coachCheck)}">${prevAnswer ? escapeHtml(prevAnswer.coachText||"") : ""}</textarea>
+    </div>
+
+    <div class="btns">
+      <button onclick="prevStation()" ${state.idx===0 ? "disabled":""}>חזרה</button>
+      <button class="good" onclick="nextStation()">המשך</button>
+    </div>
+
+    <div class="tiny" style="margin-top:10px">
+      טיפ: אחרי “בדיקה” תקבל משוב. אפשר לתקן בחירה ואז לבדוק שוב.
+    </div>
+  `;
+
+  // Show feedback if already answered
+  if(prevAnswer){
+    showFeedback(st, prevAnswer.ok);
+  }
+}
+
+function escapeHtml(s){
+  return (s ?? "").toString()
+    .replaceAll("&","&amp;")
+    .replaceAll("<","&lt;")
+    .replaceAll(">","&gt;")
+    .replaceAll('"',"&quot;")
+    .replaceAll("'","&#039;");
+}
+
+/* ---------------------- Actions ---------------------- */
+
+function pickTrack(key){
+  const name = (document.getElementById("nameInput")?.value || state.name || "").trim();
+  state.name = name;
+  if(!state.name){
+    alert("כתוב שם פרטי בלבד כדי להתחיל.");
+    return;
+  }
+  state.trackKey = key;
+  state.idx = -1;
+  state.score = 0;
+  state.answers = [];
+  save();
+  render();
+}
+
+function changeTrack(){
+  state.trackKey = null;
+  state.idx = -1;
+  state.score = 0;
+  state.answers = [];
+  save();
+  render();
+}
+
+function startTrack(){
+  state.idx = 0;
+  save();
+  render();
+}
+
+function submitChoice(){
+  const st = tracks[state.trackKey].stations[state.idx];
+  const radios = document.querySelectorAll('input[name="opt"]');
+  let choice = -1;
+  radios.forEach(r=>{ if(r.checked) choice = parseInt(r.value,10); });
+  if(choice < 0){
+    alert("בחר תשובה אחת כדי לבדוק.");
+    return;
+  }
+
+  const ok = !!st.question.opts[choice].ok;
+
+  // Upsert answer
+  const coachText = (document.getElementById("coachText")?.value || "").trim();
+  const existingIdx = state.answers.findIndex(a=>a.stationId===st.id);
+  const prev = existingIdx >=0 ? state.answers[existingIdx] : null;
+
+  // scoring: first time correct +10, first time wrong +0, changing from wrong->correct gives +6
+  let delta = 0;
+  if(!prev){
+    delta = ok ? 10 : 0;
+    state.answers.push({stationId: st.id, choiceIndex: choice, ok, coachText});
+  }else{
+    // update
+    if(prev.ok === false && ok === true) delta = 6;
+    state.answers[existingIdx] = {stationId: st.id, choiceIndex: choice, ok, coachText};
+  }
+  state.score += delta;
+
+  save();
+  showFeedback(st, ok, delta);
+  setProgress();
+}
+
+function showFeedback(st, ok, delta=0){
+  const fb = document.getElementById("fb");
+  if(!fb) return;
+
+  const text = ok ? st.question.feedbackOk : st.question.feedbackBad;
+  const cls = ok ? "ok" : "bad";
+  const badge = ok ? "✅ נכון" : "❌ לא הפעם";
+  const d = delta>0 ? ` <span class="tiny">(+${delta} נק׳)</span>` : "";
+
+  fb.innerHTML = `
+    <div class="divider"></div>
+    <div style="font-weight:900" class="${cls}">${badge}${d}</div>
+    <p style="margin:6px 0 0">${escapeHtml(text)}</p>
+  `;
+}
+
+function persistCoachText(){
+  const st = tracks[state.trackKey].stations[state.idx];
+  const coachText = (document.getElementById("coachText")?.value || "").trim();
+  const existingIdx = state.answers.findIndex(a=>a.stationId===st.id);
+  if(existingIdx>=0){
+    state.answers[existingIdx].coachText = coachText;
+  }else{
+    // no choice yet, keep coach text draft as an entry with choiceIndex -1
+    state.answers.push({stationId: st.id, choiceIndex: -1, ok: false, coachText});
+  }
+  save();
+}
+
+function nextStation(){
+  persistCoachText();
+  const total = tracks[state.trackKey].stations.length;
+
+  if(state.idx < total-1){
+    state.idx++;
+    save();
+    render();
+  }else{
+    renderFinish();
+  }
+}
+
+function prevStation(){
+  persistCoachText();
+  if(state.idx>0){
+    state.idx--;
+    save();
+    render();
+  }
+}
+
+function renderFinish(){
+  const track = tracks[state.trackKey];
+  const total = track.stations.length;
+  const correct = state.answers.filter(a=>a.choiceIndex>=0 && a.ok).length;
+
+  $("mainCard").innerHTML = `
+    <h1>סיימת! 🏁</h1>
+    <p>כל הכבוד, ${escapeHtml(state.name)}. עכשיו יש לך תהליך עבודה מסודר.</p>
+
+    <div class="divider"></div>
+
+    <div class="kpi">
+      <div class="box"><div class="tiny">ניקוד סופי</div><div class="num">${state.score}</div></div>
+      <div class="box"><div class="tiny">בחירות נכונות</div><div class="num">${correct}/${total}</div></div>
+      <div class="box"><div class="tiny">מסלול</div><div class="num" style="font-size:18px">${track.title}</div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <h2>רפלקציה קצרה</h2>
+    <div class="qbox">
+      <div class="tiny">1) מה עשיתי טוב היום?</div>
+      <textarea id="r1" rows="2" placeholder="משפט אחד"></textarea>
+      <div class="tiny" style="margin-top:8px">2) מה אעשה אחרת בפעם הבאה?</div>
+      <textarea id="r2" rows="2" placeholder="משפט אחד"></textarea>
+      <div class="tiny" style="margin-top:8px">3) במה AI עזר לי (בשקיפות)?</div>
+      <textarea id="r3" rows="2" placeholder="לדוגמה: רעיונות, ניסוח, בדיקת שגיאות"></textarea>
+      <div class="btns" style="margin-top:10px">
+        <button class="good" onclick="enableDownload()">שמור רפלקציה</button>
+        <button onclick="changeTrack()">מסלול חדש</button>
+      </div>
+      <div class="tiny" style="margin-top:8px">אחרי שמירה אפשר להוריד דו״ח.</div>
+    </div>
+  `;
+
+  $("downloadBtn").disabled = false;
+  setProgress();
+}
+
+let reflections = {r1:"",r2:"",r3:""};
+
+function enableDownload(){
+  reflections.r1 = (document.getElementById("r1")?.value||"").trim();
+  reflections.r2 = (document.getElementById("r2")?.value||"").trim();
+  reflections.r3 = (document.getElementById("r3")?.value||"").trim();
+  localStorage.setItem("rubiCoachReflections", JSON.stringify(reflections));
+  alert("נשמר. אפשר להוריד דו״ח.");
+}
+
+function buildReport(){
+  const track = tracks[state.trackKey];
+  const now = new Date().toLocaleString("he-IL");
+  const lines = [];
+  lines.push("דו\"ח רובי — בוט מאמן לנבחרת");
+  lines.push("================================");
+  lines.push(`תאריך: ${now}`);
+  lines.push(`שם פרטי: ${state.name}`);
+  lines.push(`מסלול: ${track.title}`);
+  lines.push(`ניקוד: ${state.score}`);
+  lines.push("");
+
+  track.stations.forEach((st, i)=>{
+    const a = state.answers.find(x=>x.stationId===st.id) || null;
+    lines.push(`תחנה ${i+1}: ${st.title}`);
+    if(!a || a.choiceIndex<0){
+      lines.push("  בחירה: לא נבחרה");
+    }else{
+      lines.push(`  בחירה: ${st.question.opts[a.choiceIndex].t}`);
+      lines.push(`  תוצאה: ${a.ok ? "נכון" : "לא נכון"}`);
+    }
+    const ct = (a?.coachText || "").trim();
+    if(ct) lines.push(`  בדיקת מאמן: ${ct}`);
+    lines.push("");
+  });
+
+  try{
+    const ref = JSON.parse(localStorage.getItem("rubiCoachReflections")||"{}");
+    if(ref.r1||ref.r2||ref.r3){
+      lines.push("רפלקציה:");
+      if(ref.r1) lines.push(`- מה עשיתי טוב: ${ref.r1}`);
+      if(ref.r2) lines.push(`- מה אעשה אחרת: ${ref.r2}`);
+      if(ref.r3) lines.push(`- במה AI עזר: ${ref.r3}`);
+      lines.push("");
+    }
+  }catch(e){}
+
+  lines.push("שקיפות: נעזרתי ב-AI ככלי תומך, וביצעתי עריכה ובדיקה בעצמי.");
+  return lines.join("\n");
+}
+
+/* ---------------------- Download / Reset ---------------------- */
+
+$("resetBtn").addEventListener("click", ()=>{
+  if(confirm("לאפס את כל ההתקדמות?")){
+    resetAll();
+  }
+});
+
+$("downloadBtn").addEventListener("click", ()=>{
+  const txt = buildReport();
+  const blob = new Blob([txt], {type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `RubiCoach_${state.name || "student"}_${state.trackKey || ""}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+
+/* ---------------------- Init ---------------------- */
+load();
+render();
+</script>
+</body>
+</html>
